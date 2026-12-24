@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0b0d12"><meta name="description" content="Personal 2027 goals, planning and progress dashboard"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg" type="image/svg+xml">
+<title>2027 Control Center — V3</title>
+<style>
+:root{--bg:#0b0d12;--panel:#131720;--panel2:#191f2b;--line:#272e3b;--text:#f3f5f8;--muted:#929bad;--gold:#d7b477;--green:#83c9a3;--red:#e58e8e}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 Inter,system-ui,Arial}
+button,input,textarea,select{font:inherit}button{cursor:pointer}.app{display:grid;grid-template-columns:250px 1fr;min-height:100vh}
+aside{background:#0e1118;border-right:1px solid var(--line);padding:25px 16px;position:sticky;top:0;height:100vh;overflow-y:auto}
+.brand{padding:5px 12px 26px}.brand small{color:var(--gold);letter-spacing:3px;font-size:10px}.brand h1{font-size:22px;letter-spacing:1px;margin:6px 0}.brand p{color:var(--muted);font-size:12px;margin:0}
+.nav-group{color:var(--gold);font-size:10px;letter-spacing:1.7px;padding:15px 12px 5px}nav{display:grid;gap:6px}.nav{border:0;background:transparent;color:#aeb6c5;text-align:left;padding:11px 13px;border-radius:10px}.nav:hover,.nav.active{background:#202633;color:#fff}.nav.active{box-shadow:inset 3px 0 var(--gold)}
+.side-note{position:absolute;bottom:22px;left:25px;right:25px;color:#747f91;font-size:11px}
+main{padding:30px clamp(18px,4vw,55px);max-width:1500px;width:100%;margin:auto}
+.top{display:flex;justify-content:space-between;align-items:center;gap:15px;margin-bottom:28px}.eyebrow{color:var(--gold);font-size:11px;letter-spacing:2px}.top h2{font-size:27px;margin:4px 0}.date{color:var(--muted);font-size:13px}
+.btn{border:1px solid var(--line);background:var(--panel2);color:var(--text);padding:9px 13px;border-radius:9px}.btn.primary{background:var(--gold);color:#17130c;border-color:var(--gold);font-weight:700}.btn.danger{color:var(--red)}
+.grid{display:grid;grid-template-columns:repeat(12,1fr);gap:15px}.card{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:18px;min-width:0}.span-3{grid-column:span 3}.span-4{grid-column:span 4}.span-5{grid-column:span 5}.span-6{grid-column:span 6}.span-7{grid-column:span 7}.span-8{grid-column:span 8}.span-12{grid-column:span 12}
+.stat-label{color:var(--muted);font-size:12px}.stat{font-size:29px;font-weight:750;margin:8px 0 2px}.sub{color:var(--muted);font-size:12px}.section-title{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px}.section-title h3{margin:0;font-size:16px}.muted{color:var(--muted)}.gold{color:var(--gold)}
+.progress{height:7px;background:#272e3b;border-radius:9px;overflow:hidden;margin:12px 0}.progress i{display:block;height:100%;background:var(--gold);border-radius:9px}
+.list{display:grid;gap:9px}.item{display:flex;align-items:center;gap:10px;background:var(--panel2);padding:10px 12px;border-radius:10px}.item input[type=checkbox]{accent-color:var(--gold);width:17px;height:17px}.item .grow{flex:1;min-width:0}.item small{color:var(--muted)}.item.done .grow{text-decoration:line-through;color:#758093}
+.formrow{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.field{background:#0e121a;border:1px solid var(--line);color:var(--text);padding:10px 11px;border-radius:9px;min-width:0;flex:1}.field:focus{outline:1px solid var(--gold)}textarea.field{width:100%;min-height:95px;resize:vertical}
+.tag{font-size:11px;color:var(--gold);border:1px solid #65583f;padding:3px 7px;border-radius:20px}
+.empty{color:var(--muted);font-size:13px;padding:16px;text-align:center;border:1px dashed var(--line);border-radius:10px}
+.month-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}.month{background:var(--panel2);border-radius:10px;padding:12px}.month b{display:block;font-size:13px}.month small{color:var(--muted)}
+table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:10px 7px;border-bottom:1px solid var(--line);text-align:left}th{color:var(--muted);font-weight:500}
+canvas{width:100%;height:180px}
+footer{color:#697386;font-size:11px;margin:30px 0 10px;text-align:center}
+.save-status{font-size:11px;color:var(--green);margin-top:5px}.top-actions{display:flex;gap:8px;flex-wrap:wrap}.import-btn{display:inline-flex;align-items:center}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+@media(max-width:520px){body{font-size:14px}.app{display:block}aside{padding:10px 8px;z-index:5}.brand{padding:2px 8px 8px}.brand small{font-size:9px;letter-spacing:2px}.brand p{font-size:11px}nav{gap:5px;scrollbar-width:thin}.nav{font-size:12px;padding:9px 11px;min-height:38px}.nav-group{display:none}main{padding:15px 10px calc(24px + env(safe-area-inset-bottom))}.top{margin-bottom:17px;gap:8px;align-items:flex-start}.top h2{font-size:20px}.top-actions{justify-content:flex-end}.top-actions .btn{font-size:11px;padding:8px 9px}.card{padding:13px;border-radius:12px}.formrow{gap:7px}.field{flex-basis:100%;width:100%;font-size:16px}.formrow .btn{flex:1}.month-grid{gap:5px}.month{padding:8px 5px;min-width:0}.month-grid[style*="repeat(7"] .month{min-height:48px!important;padding:5px 2px}.month-grid[style*="repeat(7"] .month b{font-size:11px}.month-grid[style*="repeat(7"] .month small{font-size:9px}table{display:block;overflow-x:auto;white-space:nowrap}textarea.field{min-height:110px}}
+@media(min-width:521px) and (max-width:900px){.app{grid-template-columns:1fr}aside{height:auto}.top{align-items:center}}
+@media(max-width:900px){.app{grid-template-columns:1fr}aside{height:auto;position:relative;padding:12px}.brand{padding:5px 10px 12px}.brand h1{font-size:18px}nav{display:flex;overflow:auto;padding-bottom:5px}.nav{white-space:nowrap;padding:8px 10px}.side-note{display:none}main{padding:22px 14px}.span-3,.span-4{grid-column:span 6}.span-5,.span-7,.span-8{grid-column:span 12}}
+@media(max-width:520px){.span-3,.span-4,.span-6{grid-column:span 12}.top{align-items:flex-start}.top h2{font-size:22px}.month-grid{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<div class="app">
+<aside>
+ <div class="brand"><small>PERSONAL SYSTEM / 2027 · V3</small><h1>CONTROL CENTER</h1><p>Your year. Your goals. Your discipline.</p></div>
+ <nav id="nav">
+  <button class="nav active" data-page="dashboard">◈ Dashboard</button>
+  <button class="nav" data-page="goals">◎ Yearly Goals</button>
+  <button class="nav" data-page="roadmap">⌁ Roadmap</button>
+  <button class="nav" data-page="calendar">▦ Calendar</button>
+  <button class="nav" data-page="monthly">▦ Monthly Plan</button>
+  <button class="nav" data-page="weekly">☷ Weekly Plan</button>
+  <button class="nav" data-page="daily">✓ Daily Planner</button>
+  <button class="nav" data-page="habits">↗ Habits</button>
+  <button class="nav" data-page="finance">₸ Finance</button>
+  <button class="nav" data-page="journal">✎ Journal</button>
+  <button class="nav" data-page="analytics">▤ Analytics</button>
+  <button class="nav" data-page="review">★ Year Review</button>
+  <div class="nav-group">V3 · PERFORMANCE</div>
+  <button class="nav" data-page="breakdown">⌁ Goal Breakdown</button>
+  <button class="nav" data-page="focus">◷ Focus Mode</button>
+  <button class="nav" data-page="streaks">🔥 Streak System</button>
+  <button class="nav" data-page="weeklyReview">▣ Weekly Review</button>
+  <button class="nav" data-page="coding">⌘ Coding Lab</button>
+  <button class="nav" data-page="business">▣ Business Manager</button>
+  <button class="nav" data-page="knowledge">◇ Knowledge Vault</button>
+  <button class="nav" data-page="achievements">✦ Achievement System</button>
+  <button class="nav" data-page="reading">▤ Reading Tracker</button>
+  <button class="nav" data-page="english">文 English Tracker</button>
+  <button class="nav" data-page="gym">✚ Gym Tracker</button>
+  <button class="nav" data-page="timeAudit">◴ Time Audit</button>
+  <button class="nav" data-page="ideas">✧ Idea Bank</button>
+ </nav>
+ <div class="side-note">EDGY MINDSET · CONSISTENCY OVER PERFECTION</div>
+</aside>
+<main>
+ <div class="top"><div><div class="eyebrow">2027 · PERSONAL YEAR</div><h2 id="pageTitle">Dashboard</h2><div class="date" id="today"></div><div id="saveStatus" class="save-status" role="status" aria-live="polite">● Qurilmada saqlanadi</div></div><div class="top-actions"><button class="btn" onclick="exportData()">↓ Backup</button><label class="btn import-btn">↑ Tiklash<input type="file" accept="application/json" onchange="importData(event)" hidden></label></div></div>
+ <div id="content"></div>
+ <footer>Your information is stored in this browser on this device. Export backups regularly.</footer>
+</main>
+</div>
+<script>
+const KEY='controlCenter2027_v1'; // v2 bilan moslik: mavjud localStorage ma'lumotlari saqlanadi
+const blank=()=>({goals:[],tasks:[],habits:[],finance:[],journal:[],monthly:{},weekly:{},
+  focusSessions:[], weeklyReviews:[], coding:[], business:[], knowledge:[], reading:[], english:[], gym:[], timeAudit:[], ideas:[], achievements:[]});
+let db=load();
+function load(){try{return {...blank(),...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch(e){return blank()}}
+function save(){
+ try{const payload=JSON.stringify(db);localStorage.setItem(KEY,payload);if(localStorage.getItem(KEY)!==payload)throw new Error('Storage verification failed');const st=document.getElementById('saveStatus');if(st){st.textContent='● Saqlandi · '+new Date().toLocaleTimeString('uz-UZ',{hour:'2-digit',minute:'2-digit'});st.style.color='var(--green)'}return true}
+ catch(err){const st=document.getElementById('saveStatus');if(st){st.textContent='! Saqlashda xatolik — backup oling';st.style.color='var(--red)'}console.error('Saqlash amalga oshmadi',err);alert('Ma’lumot telefon brauzeri xotirasiga yozilmadi. Maxfiy rejimni o‘chiring, saytni Chrome/Safari’da oching va qayta urinib ko‘ring. Backupni ham yuklab oling.');return false}
+}
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const today=()=>new Date().toISOString().slice(0,10);
+const dateLabel=()=>new Date().toLocaleDateString('uz-UZ',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
+const pct=(n,d)=>d?Math.round(n/d*100):0;
+const months=['Yanvar','Fevral','Mart','Aprel','May','Iyun','Iyul','Avgust','Sentabr','Oktabr','Noyabr','Dekabr'];
+function setPage(p){document.querySelectorAll('.nav').forEach(b=>b.classList.toggle('active',b.dataset.page===p));$('#pageTitle').textContent=({dashboard:'Dashboard',goals:'Yearly Goals',roadmap:'Roadmap',calendar:'Calendar',monthly:'Monthly Plan',weekly:'Weekly Plan',daily:'Daily Planner',habits:'Habit Tracker',finance:'Finance',journal:'Journal',analytics:'Analytics',review:'Year Review',breakdown:'Goal Breakdown',focus:'Focus Mode',streaks:'Streak System',weeklyReview:'Weekly Review',coding:'Coding Lab',business:'Business Manager',knowledge:'Knowledge Vault',achievements:'Achievement System',reading:'Reading Tracker',english:'English Tracker',gym:'Gym Tracker',timeAudit:'Time Audit',ideas:'Idea Bank'})[p];render(p)}
+$('#nav').addEventListener('click',e=>{let b=e.target.closest('[data-page]');if(b)setPage(b.dataset.page)});
+$('#today').textContent=dateLabel();
+function card(title,body,span='span-6'){return `<section class="card ${span}"><div class="section-title"><h3>${title}</h3></div>${body}</section>`}
+function empty(t){return `<div class="empty">${t}</div>`}
+function taskList(items,allow=true){if(!items.length)return empty('Hozircha vazifa yo‘q. O‘zing yangi vazifa qo‘sh.');return `<div class="list">${items.map(t=>`<div class="item ${t.done?'done':''}"><input type="checkbox" ${t.done?'checked':''} onchange="toggleTask('${t.id}')"><div class="grow">${esc(t.text)}<br><small>${esc(t.date||'Sana belgilanmagan')}</small></div><button class="btn danger" onclick="delTask('${t.id}')">×</button></div>`).join('')}</div>`}
+function taskForm(type,date=''){return `<form class="formrow" onsubmit="addTask(event,'${type}')"><input class="field" name="text" placeholder="Vazifa nomi..." required><input class="field" style="max-width:155px" name="date" type="date" value="${date}"><button class="btn primary">+ Qo‘shish</button></form>`}
+function render(p='dashboard'){
+ const c=$('#content'); let html='';
+ if(p==='dashboard'){
+  let done=db.tasks.filter(t=>t.done).length, open=db.tasks.filter(t=>!t.done).length, gdone=db.goals.filter(g=>g.done).length;
+  html=`<div class="grid">
+   ${card('Yillik yo‘nalishlar',`<div class="stat">${db.goals.length}</div><div class="sub">Sening kiritgan maqsadlaring</div><div class="progress"><i style="width:${pct(gdone,db.goals.length)}%"></i></div><small class="muted">${gdone} ta yakunlangan</small>`,'span-3')}
+   ${card('Bajarilgan vazifalar',`<div class="stat">${done}</div><div class="sub">Jami bajarilgan vazifalar</div>`,'span-3')}
+   ${card('Kutilayotgan vazifalar',`<div class="stat">${open}</div><div class="sub">Bajarilishi kerak</div>`,'span-3')}
+   ${card('Odatlar',`<div class="stat">${db.habits.length}</div><div class="sub">Kuzatilayotgan odatlar</div>`,'span-3')}
+   ${card('Bugungi vazifalar',taskForm('daily',today())+taskList(db.tasks.filter(t=>t.date===today())),'span-7')}
+   ${card('Maqsadlar holati',db.goals.length?`<div class="list">${db.goals.slice(0,6).map(g=>`<div><div class="section-title"><b>${esc(g.name)}</b><span class="tag">${g.done?'Bajarildi':'Jarayonda'}</span></div><div class="progress"><i style="width:${g.progress||0}%"></i></div></div>`).join('')}</div>`:empty('Maqsadlaringni Yearly Goals bo‘limida o‘zing kirit.'),'span-5')}
+   ${card('2027 yil taqvimi',`<div class="month-grid">${months.map((m,i)=>`<div class="month"><b>${m}</b><small>${db.monthly[i+1]?'Reja yozilgan':'Reja kiritilmagan'}</small></div>`).join('')}</div>`,'span-12')}
+  </div>`;
+ }
+ if(p==='goals'){
+  html=`<div class="grid">${card('Yangi yillik maqsad',`<form class="formrow" onsubmit="addGoal(event)"><input class="field" name="name" placeholder="Maqsadingni o‘zing yoz..." required><input class="field" name="area" placeholder="Yo‘nalish (ixtiyoriy)"><button class="btn primary">+ Maqsad qo‘shish</button></form><p class="sub">Bu yerga faqat o‘zing belgilagan maqsadlarni kirit. Tayyor maqsadlar qo‘shilmagan.</p>`,'span-12')}
+  ${card('Mening maqsadlarim',db.goals.length?`<div class="list">${db.goals.map(g=>`<div class="item"><input type="checkbox" ${g.done?'checked':''} onchange="goalDone('${g.id}')"><div class="grow"><b>${esc(g.name)}</b><br><small>${esc(g.area||'Yo‘nalish belgilanmagan')}</small><div class="progress"><i style="width:${g.progress||0}%"></i></div><input aria-label="Progress" type="range" min="0" max="100" value="${g.progress||0}" style="width:100%;accent-color:var(--gold)" oninput="goalProgress('${g.id}',this.value)"></div><button class="btn danger" onclick="delGoal('${g.id}')">×</button></div>`).join('')}</div>`:empty('Hozircha maqsad kiritilmagan.'),'span-12')}</div>`;
+ }
+ if(p==='roadmap'){
+  html=`<div class="grid">${card('Maqsad uchun qadamlar',`<form class="formrow" onsubmit="addTask(event,'roadmap')"><select class="field" name="goal" required><option value="">Maqsadni tanla</option>${db.goals.map(g=>`<option value="${g.id}">${esc(g.name)}</option>`).join('')}</select><input class="field" name="text" placeholder="Keyingi aniq qadam..." required><input class="field" name="date" type="date"><button class="btn primary">+ Qadam</button></form>`,'span-12')}
+  ${db.goals.map(g=>card(g.name,taskList(db.tasks.filter(t=>t.type==='roadmap'&&t.goal===g.id)),'span-6')).join('')||card('Roadmap',empty('Avval Yearly Goals bo‘limida maqsad kirit.'))}</div>`;
+ }
+
+ if(p==='calendar'){
+  let month=Number(window.calendarMonth||1), first=new Date(2027,month-1,1), days=new Date(2027,month,0).getDate(), offset=(first.getDay()+6)%7;
+  let cells=Array(offset).fill('<div></div>');
+  for(let d=1;d<=days;d++){
+   let ds=`2027-${String(month).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+   let ev=db.tasks.filter(t=>t.date===ds);
+   cells.push(`<button class="month" style="text-align:left;border:1px solid var(--line);color:var(--text);min-height:78px" onclick="calendarDay('${ds}')"><b>${d}</b><small>${ev.length?`${ev.length} ta vazifa`:'—'}</small>${ev.some(t=>t.done)?'<span class="tag">✓</span>':''}</button>`);
+  }
+  html=`<div class="grid">
+   ${card('2027 yil kalendari',`<div class="formrow"><button class="btn" onclick="changeCalendar(-1)">←</button><select class="field" id="calMonth" onchange="window.calendarMonth=+this.value;render('calendar')">${months.map((m,i)=>`<option value="${i+1}" ${month===i+1?'selected':''}>${m} 2027</option>`).join('')}</select><button class="btn" onclick="changeCalendar(1)">→</button></div><div class="month-grid" style="grid-template-columns:repeat(7,minmax(0,1fr));gap:5px">${['Du','Se','Ch','Pa','Ju','Sh','Ya'].map(x=>`<div class="muted" style="text-align:center;font-size:11px">${x}</div>`).join('')}${cells.join('')}</div>`,'span-12')}
+   ${card('Tanlangan sana vazifalari',`<div id="calendarEvents">${empty('Kalendar kunini bosib, shu sanadagi vazifalarni ko‘r.')}</div>`,'span-12')}
+  </div>`;
+ }
+ if(p==='monthly'||p==='weekly'){
+  let isM=p==='monthly', key=isM?'monthly':'weekly', val=isM?String(new Date().getMonth()+1):today().slice(0,10);
+  html=`<div class="grid">${card(isM?'Oylik reja':'Haftalik reja',`<label class="muted">${isM?'Oy':'Hafta boshlanish sanasi'}</label><div class="formrow">${isM?`<select class="field" id="period">${months.map((m,i)=>`<option value="${i+1}" ${val==i+1?'selected':''}>${m}</option>`).join('')}</select>`:`<input class="field" id="period" type="date" value="${val}">`}<button class="btn primary" onclick="savePlan('${key}')">Saqlash</button></div><textarea class="field" id="planText" placeholder="Rejangni o‘zing yoz...">${esc(db[key][val]||'')}</textarea>`,'span-12')}
+  ${card('Vazifalar',taskForm(isM?'monthly':'weekly')+taskList(db.tasks.filter(t=>t.type===(isM?'monthly':'weekly'))),'span-12')}</div>`;
+ }
+ if(p==='daily'){
+  html=`<div class="grid">${card('Kunlik vazifalar',taskForm('daily',today())+taskList(db.tasks.filter(t=>t.type==='daily'&&t.date===today())),'span-8')}
+  ${card('Boshqa kunlar',`<input class="field" id="dayPick" type="date" value="${today()}" onchange="showDay(this.value)"><div id="otherDay">${taskList(db.tasks.filter(t=>t.type==='daily'&&t.date===today()))}</div>`,'span-4')}</div>`;
+ }
+ if(p==='habits'){
+  html=`<div class="grid">${card('Yangi odat',`<form class="formrow" onsubmit="addHabit(event)"><input class="field" name="name" placeholder="Odat nomi..." required><button class="btn primary">+ Odat</button></form>`,'span-12')}
+  ${card('Odatlarim',db.habits.length?`<div class="list">${db.habits.map(h=>`<div class="item"><input type="checkbox" ${h.days?.includes(today())?'checked':''} onchange="habitCheck('${h.id}',this.checked)"><div class="grow"><b>${esc(h.name)}</b><br><small>${h.days?.length||0} kun belgilangan</small></div><button class="btn danger" onclick="delHabit('${h.id}')">×</button></div>`).join('')}</div>`:empty('Kuzatmoqchi bo‘lgan odatlaringni o‘zing qo‘sh.'),'span-12')}</div>`;
+ }
+ if(p==='finance'){
+  let income=db.finance.filter(x=>x.kind==='income').reduce((a,x)=>a+x.amount,0), expense=db.finance.filter(x=>x.kind==='expense').reduce((a,x)=>a+x.amount,0);
+  html=`<div class="grid">${card('Moliyaviy holat',`<div class="stat">${(income-expense).toLocaleString('uz-UZ')} so‘m</div><div class="sub">Kiritilgan daromad minus xarajat</div><p class="gold">Daromad: ${income.toLocaleString('uz-UZ')} so‘m</p><p class="muted">Xarajat: ${expense.toLocaleString('uz-UZ')} so‘m</p>`,'span-4')}
+  ${card('Yangi yozuv',`<form class="formrow" onsubmit="addFinance(event)"><select class="field" name="kind"><option value="income">Daromad</option><option value="expense">Xarajat</option></select><input class="field" name="desc" placeholder="Izoh..." required><input class="field" name="amount" type="number" min="0" placeholder="Summa (so‘m)" required><button class="btn primary">Qo‘shish</button></form>`,'span-8')}
+  ${card('Tranzaksiyalar',db.finance.length?`<table><tr><th>Sana</th><th>Izoh</th><th>Turi</th><th>Summa</th></tr>${db.finance.slice().reverse().map(x=>`<tr><td>${x.date}</td><td>${esc(x.desc)}</td><td>${x.kind==='income'?'Daromad':'Xarajat'}</td><td>${x.amount.toLocaleString('uz-UZ')}</td></tr>`).join('')}</table>`:empty('Hali yozuv yo‘q.'),'span-12')}</div>`;
+ }
+ if(p==='journal'){
+  html=`<div class="grid">${card('Kunlik qayd',`<form onsubmit="addJournal(event)"><input class="field" name="date" type="date" value="${today()}"><textarea class="field" name="text" placeholder="Bugungi fikrlar, xulosalar, o‘rganganlaring..." required></textarea><button class="btn primary">Yozuvni saqlash</button></form>`,'span-12')}
+  ${card('Yozuvlar tarixi',db.journal.length?`<div class="list">${db.journal.slice().reverse().map(j=>`<div class="item"><div class="grow"><small>${j.date}</small><p>${esc(j.text)}</p></div><button class="btn danger" onclick="delJournal('${j.id}')">×</button></div>`).join('')}</div>`:empty('Hali kundalik yozuv yo‘q.'),'span-12')}</div>`;
+ }
+ if(p==='analytics'){
+  let done=db.tasks.filter(t=>t.done).length,total=db.tasks.length, gd=db.goals.filter(g=>g.done).length;
+  html=`<div class="grid">${card('Umumiy statistika',`<div class="stat">${pct(done,total)}%</div><div class="sub">Vazifalarning bajarilish ulushi (${done}/${total})</div><div class="progress"><i style="width:${pct(done,total)}%"></i></div><p>Yakunlangan maqsadlar: <b>${gd}/${db.goals.length}</b></p><p>Jurnal yozuvlari: <b>${db.journal.length}</b></p><p>Kuzatilayotgan odatlar: <b>${db.habits.length}</b></p>`,'span-6')}
+  ${card('Eslatma',`<p class="muted">Bu statistika faqat dasturga o‘zing kiritgan ma’lumotlarga asoslanadi. Ma’lumotlar avtomatik ravishda tekshirilmaydi.</p><button class="btn" onclick="exportData()">Backup yuklab olish</button>`,'span-6')}</div>`;
+ }
+
+ if(p==='review'){
+  let done=db.tasks.filter(t=>t.done).length, total=db.tasks.length;
+  let income=db.finance.filter(x=>x.kind==='income').reduce((a,x)=>a+x.amount,0);
+  let expense=db.finance.filter(x=>x.kind==='expense').reduce((a,x)=>a+x.amount,0);
+  let monthRows=months.map((m,i)=>{let prefix=`2027-${String(i+1).padStart(2,'0')}`;let ts=db.tasks.filter(t=>t.date?.startsWith(prefix));let js=db.journal.filter(j=>j.date?.startsWith(prefix));return `<tr><td>${m}</td><td>${ts.length}</td><td>${ts.filter(t=>t.done).length}</td><td>${js.length}</td><td>${db.monthly[i+1]?'Bor':'—'}</td></tr>`}).join('');
+  html=`<div class="grid">
+   ${card('2027 yil yakuniy ko‘rinishi',`<p class="muted">Bu hisobot yil davomida o‘zing kiritgan ma’lumotlar asosida tuziladi. Yil oxirida qayta ko‘rib chiq.</p><div class="stat">${pct(done,total)}%</div><div class="sub">Vazifalar bajarilishi · ${done}/${total}</div><div class="progress"><i style="width:${pct(done,total)}%"></i></div><p>Maqsadlar: <b>${db.goals.filter(g=>g.done).length}/${db.goals.length}</b> yakunlangan</p><p>Jurnal: <b>${db.journal.length}</b> yozuv</p><p>Odatlar: <b>${db.habits.length}</b> ta kuzatuv odati</p>`,'span-6')}
+   ${card('Moliya yakuni',`<p class="gold">Daromad: <b>${income.toLocaleString('uz-UZ')} so‘m</b></p><p>Xarajat: <b>${expense.toLocaleString('uz-UZ')} so‘m</b></p><div class="stat">${(income-expense).toLocaleString('uz-UZ')}</div><div class="sub">Sof farq (so‘m)</div>`,'span-6')}
+   ${card('Oylar bo‘yicha faoliyat',`<table><tr><th>Oy</th><th>Vazifa</th><th>Bajarildi</th><th>Jurnal</th><th>Reja</th></tr>${monthRows}</table>`,'span-12')}
+   ${card('Yil yakuni xulosasi',`<textarea class="field" id="yearReflection" placeholder="Bu yil nimalarga erishdim? Nimalarni o‘rgandim? Nima yaxshi ishladi? Keyingi yil nimani o‘zgartiraman...">${esc(db.yearReflection||'')}</textarea><button class="btn primary" onclick="saveReflection()">Xulosani saqlash</button>`,'span-12')}
+   ${card('Zaxira nusxasi',`<p class="muted">Ma’lumotlaringni JSON faylga saqlab qo‘y yoki avvalgi backup faylini qayta yukla.</p><div class="formrow"><button class="btn" onclick="exportData()">↓ Backup yuklab olish</button><label class="btn">↑ Backup tiklash <input type="file" accept="application/json" onchange="importData(event)" hidden></label></div>`,'span-12')}
+  </div>`;
+ }
+
+ // V3 modules
+
+ const moduleMeta={
+  coding:{key:'coding'},business:{key:'business'},knowledge:{key:'knowledge'},reading:{key:'reading'},
+  english:{key:'english'},gym:{key:'gym'},timeAudit:{key:'timeAudit'},ideas:{key:'ideas'}
+ };
+ function modulePage(key){
+  const arr=db[moduleMeta[key].key]||[];
+  let fields='';
+  if(key==='coding') fields=`<input class="field" name="language" placeholder="Til / texnologiya"><select class="field" name="status"><option>Rejalashtirilgan</option><option>Jarayonda</option><option>Tugallangan</option></select>`;
+  if(key==='business') fields=`<select class="field" name="status"><option>Rejalashtirilgan</option><option>Jarayonda</option><option>Kutilyapti</option><option>Tugallangan</option></select><input class="field" name="amount" type="number" min="0" placeholder="Qiymat (ixtiyoriy)">`;
+  if(key==='knowledge') fields=`<input class="field" name="category" placeholder="Kategoriya / teglar">`;
+  if(key==='reading') fields=`<input class="field" name="author" placeholder="Muallif (ixtiyoriy)"><input class="field" name="pages" type="number" inputmode="numeric" min="0" step="1" placeholder="O‘qilgan sahifa soni" required><input class="field" name="total" type="number" inputmode="numeric" min="1" step="1" placeholder="Kitob jami sahifasi (ixtiyoriy)"><textarea class="field" name="detail" placeholder="Kitob haqida izoh / fikrlar" rows="3"></textarea>`;
+  if(key==='english') fields=`<select class="field" name="skill"><option>Speaking</option><option>Listening</option><option>Reading</option><option>Writing</option><option>Grammar</option><option>Vocabulary</option></select><input class="field" name="minutes" type="number" min="1" placeholder="Daqiqa" required>`;
+  if(key==='gym') fields=`<input class="field" name="sets" type="number" min="1" placeholder="Set"><input class="field" name="reps" type="number" min="1" placeholder="Reps"><input class="field" name="weight" type="number" min="0" step="0.5" placeholder="Og‘irlik (kg)">`;
+  if(key==='timeAudit') fields=`<select class="field" name="category"><option>Work</option><option>Study</option><option>Business</option><option>Health</option><option>Leisure</option><option>Other</option></select><input class="field" name="minutes" type="number" min="1" placeholder="Daqiqa" required>`;
+  if(key==='ideas') fields=`<select class="field" name="status"><option>Inbox</option><option>Ko‘rib chiqiladi</option><option>Amalga oshirilmoqda</option><option>Arxiv</option></select>`;
+  const totalMinutes=arr.reduce((s,x)=>s+(Number(x.minutes)||0),0),totalPages=arr.reduce((s,x)=>s+(Number(x.pages)||0),0);
+  let metric=key==='reading'?`${totalPages} sahifa o‘qildi`:key==='english'?`${totalMinutes} daqiqa mashq`:key==='timeAudit'?`${(totalMinutes/60).toFixed(1)} soat qayd etildi`:key==='coding'||key==='business'?`${arr.filter(x=>x.status==='Tugallangan').length}/${arr.length} tugallangan`:key==='gym'?`${arr.length} mashq qaydi`:`${arr.length} ta yozuv`;
+  const info=x=>[x.language,x.status,x.amount?Number(x.amount).toLocaleString('uz-UZ'):'',x.category,x.author,x.pages!==undefined?`${x.pages}/${x.total||'?'} sahifa`:'',x.skill,x.minutes?`${x.minutes} daqiqa`:'',x.sets?`${x.sets} set`:'',x.reps?`${x.reps} reps`:'',x.weight?`${x.weight} kg`:'' ].filter(Boolean).join(' · ');
+  return `<div class="grid">
+   ${card('Ko‘rsatkich',`<div class="stat">${arr.length}</div><div class="sub">${metric}</div>`,'span-4')}
+   ${card('Yangi yozuv',`<form class="formrow" onsubmit="addModuleEntry(event,'${key}')"><input class="field" name="name" placeholder="${key==='reading'?'Kitob nomi':key==='gym'?'Mashq nomi':key==='ideas'?'G‘oya sarlavhasi':'Yozuv nomi'}" required>${key==='reading'?'':`<input class="field" name="detail" placeholder="Izoh / natija">`}<input class="field" name="date" type="date" value="${today()}">${fields}<button class="btn primary" type="submit">${key==='reading'?'Kitobni saqlash':'+ Saqlash'}</button></form>`,'span-8')}
+   ${card('Barcha yozuvlar',arr.length?`<div class="list">${arr.slice().reverse().map(x=>`<div class="item"><div class="grow"><b>${esc(x.name)}</b><br><small>${esc(x.date||'')}${info(x)?' · '+esc(info(x)):''}</small>${x.detail?`<p class="sub">${esc(x.detail)}</p>`:''}${key==='reading'?`<div class="progress"><i style="width:${x.total?Math.min(100,100*x.pages/x.total):0}%"></i></div>`:''}</div><button class="btn danger" onclick="deleteModuleEntry('${key}','${x.id}')">×</button></div>`).join('')}</div>`:empty('Hozircha yozuv yo‘q.'),'span-12')}
+  </div>`;
+ }
+ if(p==='breakdown'){
+  html=`<div class="grid">${card('Maqsadni bosqichlarga ajratish',`<form class="formrow" onsubmit="addBreakdown(event)"><select class="field" name="goal" required><option value="">Maqsadni tanlang</option>${db.goals.map(g=>`<option value="${g.id}">${esc(g.name)}</option>`).join('')}</select><input class="field" name="step" placeholder="Kichik qadam..." required><input class="field" name="date" type="date"><button class="btn primary">+ Qadam</button></form>`,'span-12')}
+   ${db.goals.map(g=>card(g.name,taskList(db.tasks.filter(t=>t.type==='breakdown'&&t.goal===g.id)),'span-6')).join('')||card('Maqsadlar',empty('Avval Yearly Goals bo‘limida maqsad yarating.'),'span-12')}</div>`;
+ }
+
+ if(p==='focus'){
+  const mins=db.focusSessions.reduce((a,x)=>a+x.minutes,0);
+  html=`<div class="grid">
+   ${card('Focus timer',`<div class="eyebrow">DEEP WORK SESSION</div><div id="focusClock" class="stat" style="font-size:54px;letter-spacing:2px">25:00</div><div class="progress"><i id="focusBar" style="width:0%"></i></div><input class="field" id="focusTask" placeholder="Fokus vazifasi..."><div class="formrow"><select class="field" id="focusDuration"><option value="25">25 daqiqa · Pomodoro</option><option value="45">45 daqiqa</option><option value="50">50 daqiqa</option><option value="60">60 daqiqa</option><option value="90">90 daqiqa</option></select><button class="btn primary" onclick="startFocus()">▶ Start / Resume</button><button class="btn" onclick="pauseFocus()">Ⅱ Pause</button><button class="btn" onclick="resetFocus()">↺ Reset</button></div><p class="sub" id="focusStatus">Timer tayyor.</p>`,'span-7')}
+   ${card('Focus statistikasi',`<div class="stat">${mins}</div><div class="sub">Jami fokus daqiqalari · ${db.focusSessions.length} sessiya</div>`,'span-5')}
+   ${card('Sessiyalar tarixi',db.focusSessions.length?`<div class="list">${db.focusSessions.slice().reverse().map(x=>`<div class="item"><div class="grow"><b>${esc(x.task)}</b><br><small>${x.date} · ${x.minutes} daqiqa</small></div></div>`).join('')}</div>`:empty('Yakunlangan sessiyalar shu yerda ko‘rinadi.'),'span-12')}
+  </div>`;
+ }
+ if(p==='streaks'){
+  const dates=[...new Set(db.habits.flatMap(h=>h.days||[]))].sort().reverse();
+  const streak=(()=>{let n=0,d=new Date();for(let i=0;i<366;i++){let s=d.toISOString().slice(0,10);if(dates.includes(s)){n++;d.setDate(d.getDate()-1)}else if(i===0){d.setDate(d.getDate()-1)}else break}return n})();
+  html=`<div class="grid">${card('Consistency streak',`<div class="stat">${streak} 🔥</div><div class="sub">Ketma-ket odat bajarilgan kunlar (bugungi kun bo‘sh bo‘lsa, kechadan hisoblanadi)</div>`,'span-4')}
+  ${card('Faol kunlar',`<div class="stat">${dates.length}</div><div class="sub">Odat belgilangan noyob kunlar</div>`,'span-4')}
+  ${card('Odatlar',`<div class="stat">${db.habits.length}</div><div class="sub">Kuzatilayotgan odatlar</div>`,'span-4')}
+  ${card('Odatlar bo‘yicha holat',db.habits.length?`<div class="list">${db.habits.map(h=>`<div class="item"><div class="grow"><b>${esc(h.name)}</b><br><small>${h.days?.length||0} kun bajarilgan</small></div></div>`).join('')}</div>`:empty('Habits bo‘limida odat qo‘shing.'),'span-12')}</div>`;
+ }
+ if(p==='weeklyReview'){
+  const wk=today(), review=db.weeklyReviews.find(x=>x.week===wk);
+  html=`<div class="grid">${card('Haftalik tahlil',`<label class="muted">Hafta sanasi</label><input class="field" id="reviewWeek" type="date" value="${wk}"><textarea class="field" id="reviewWins" placeholder="Bu hafta nimalar yaxshi bo‘ldi?">${esc(review?.wins||'')}</textarea><textarea class="field" id="reviewImprove" placeholder="Nimani yaxshilash kerak?">${esc(review?.improve||'')}</textarea><textarea class="field" id="reviewNext" placeholder="Keyingi hafta uchun 3 ta ustuvor yo‘nalish...">${esc(review?.next||'')}</textarea><button class="btn primary" onclick="saveWeeklyReview()">Haftalik review saqlash</button>`,'span-12')}
+  ${card('Saqlangan reviewlar',db.weeklyReviews.length?`<div class="list">${db.weeklyReviews.slice().reverse().map(x=>`<div class="item"><div class="grow"><b>${x.week}</b><p class="sub">${esc(x.wins||'')}</p><small>Keyingi qadam: ${esc(x.next||'—')}</small></div></div>`).join('')}</div>`:empty('Hali haftalik review yo‘q.'),'span-12')}</div>`;
+ }
+ if(p==='achievements'){
+  const earned=[...(db.goals.some(g=>g.done)?['Goal Getter']:[]),...(db.tasks.filter(t=>t.done).length>=10?['Execution ×10']:[]),...(db.journal.length>=7?['Reflector ×7']:[]),...(db.focusSessions.length>=5?['Deep Focus ×5']:[]),...(db.habits.some(h=>(h.days||[]).length>=7)?['Consistency ×7']:[])];
+  html=`<div class="grid">${card('Unlocked achievements',`<div class="stat">${earned.length}</div><div class="sub">Shartlari bajarilgan yutuqlar</div>`,'span-4')}
+  ${card('Yutuqlar',earned.length?`<div class="list">${earned.map(x=>`<div class="item"><span class="gold">✦</span><div class="grow"><b>${x}</b><br><small>Unlocked</small></div><span class="tag">EARNED</span></div>`).join('')}</div>`:empty('Birinchi yutug‘ingizni ochish uchun maqsad va vazifalaringiz ustida ishlang.'),'span-8')}
+  ${card('Achievement milestones',`<p>◎ Goal Getter — kamida bitta maqsadni yakunlash</p><p>✓ Execution ×10 — 10 ta vazifani bajarish</p><p>✎ Reflector ×7 — 7 ta jurnal yozuvi</p><p>◷ Deep Focus ×5 — 5 ta fokus sessiyasi</p><p>🔥 Consistency ×7 — bitta odatni 7 kun belgilash</p>`,'span-12')}</div>`;
+ }
+ if(moduleMeta[p]) html=modulePage(p);
+ c.innerHTML=html;
+}
+
+
+function addModuleEntry(e,key){
+ e.preventDefault();
+ const form=e.currentTarget;
+ if(!form.reportValidity()) return;
+ const f=new FormData(form),x={id:id(),name:String(f.get('name')||'').trim(),detail:String(f.get('detail')||'').trim(),date:f.get('date')||today()};
+ ['language','status','amount','category','author','pages','total','skill','minutes','sets','reps','weight'].forEach(k=>{const v=f.get(k);if(v!==null&&String(v).trim()!=='')x[k]=['amount','pages','total','minutes','sets','reps','weight'].includes(k)?Number(v):String(v).trim()});
+ if(key==='reading'&&(!Number.isInteger(x.pages)||x.pages<0)){alert('O‘qilgan sahifalar sonini kiriting.');return}
+ if(key==='reading'&&x.total!==undefined&&(!Number.isInteger(x.total)||x.total<1)){alert('Jami sahifalar soni kamida 1 bo‘lishi kerak.');return}
+ if(key==='reading'&&x.total!==undefined&&x.pages>x.total){alert('O‘qilgan sahifa jami sahifadan ko‘p bo‘lishi mumkin emas.');return}
+ db[moduleMeta[key].key].push(x);
+ if(!save()){db[moduleMeta[key].key].pop();return;}
+ render(key);
+}
+let focusState={total:1500000,remaining:1500000,running:false,task:'',timer:null};
+function paintFocus(){let el=document.getElementById('focusClock');if(!el)return;let s=Math.max(0,Math.ceil(focusState.remaining/1000));el.textContent=String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');let b=document.getElementById('focusBar');if(b)b.style.width=(100*(focusState.total-focusState.remaining)/focusState.total)+'%';let st=document.getElementById('focusStatus');if(st)st.textContent=focusState.running?'Fokus davom etmoqda.':'Timer pauzada yoki tayyor.'}
+function stopFocusInterval(){if(focusState.timer){clearInterval(focusState.timer);focusState.timer=null}}
+function startFocus(){if(focusState.remaining===focusState.total&&!focusState.running){focusState.task=document.getElementById('focusTask').value.trim()||'Fokus sessiyasi';focusState.total=Number(document.getElementById('focusDuration').value)*60000;focusState.remaining=focusState.total}if(focusState.remaining<=0)return;focusState.running=true;stopFocusInterval();focusState.timer=setInterval(()=>{focusState.remaining-=250;if(focusState.remaining<=0){focusState.remaining=0;stopFocusInterval();focusState.running=false;db.focusSessions.push({id:id(),task:focusState.task,minutes:Math.round(focusState.total/60000),date:today()});save();alert('Focus session yakunlandi!');render('focus');return}paintFocus()},250);paintFocus()}
+function pauseFocus(){focusState.running=false;stopFocusInterval();paintFocus()}
+function resetFocus(){stopFocusInterval();focusState.running=false;focusState.total=Number(document.getElementById('focusDuration')?.value||25)*60000;focusState.remaining=focusState.total;paintFocus()}
+
+function deleteModuleEntry(key,i){db[moduleMeta[key].key]=db[moduleMeta[key].key].filter(x=>x.id!==i);save();render(key)}
+function addBreakdown(e){e.preventDefault();let f=new FormData(e.target);db.tasks.push({id:id(),text:f.get('step'),date:f.get('date')||'',type:'breakdown',goal:f.get('goal'),done:false});save();render('breakdown')}
+function addFocus(e){e.preventDefault();let f=new FormData(e.target);db.focusSessions.push({id:id(),task:f.get('task'),minutes:+f.get('minutes'),date:today()});save();render('focus')}
+function saveWeeklyReview(){let week=$('#reviewWeek').value;let x={week,wins:$('#reviewWins').value,improve:$('#reviewImprove').value,next:$('#reviewNext').value};let i=db.weeklyReviews.findIndex(r=>r.week===week);if(i>=0)db.weeklyReviews[i]=x;else db.weeklyReviews.push(x);save();render('weeklyReview');alert('Weekly Review saqlandi.')}
+function id(){return Math.random().toString(36).slice(2,10)}
+function changeCalendar(delta){window.calendarMonth=Math.min(12,Math.max(1,Number(window.calendarMonth||1)+delta));render('calendar')}
+function calendarDay(ds){let items=db.tasks.filter(t=>t.date===ds);$('#calendarEvents').innerHTML=`<h4>${ds}</h4>${taskList(items)}`}
+function saveReflection(){db.yearReflection=$('#yearReflection').value;save();alert('Yil xulosasi saqlandi.')}
+function importData(e){let file=e.target.files[0];if(!file)return;let reader=new FileReader();reader.onload=()=>{try{let data=JSON.parse(reader.result);if(!data||!Array.isArray(data.goals)||!Array.isArray(data.tasks))throw new Error('invalid');if(confirm('Hozirgi ma’lumotlar backup bilan almashtiriladi. Davom etilsinmi?')){db={...blank(),...data};save();render('review');alert('Backup tiklandi.')}}catch(err){alert('Fayl noto‘g‘ri yoki mos emas.')}};reader.readAsText(file)}
+function addGoal(e){e.preventDefault();let f=new FormData(e.target);db.goals.push({id:id(),name:f.get('name'),area:f.get('area'),progress:0,done:false});save();render('goals')}
+function delGoal(i){if(confirm('Maqsad o‘chirilsinmi?')){db.goals=db.goals.filter(x=>x.id!==i);save();render('goals')}}
+function goalDone(i){let g=db.goals.find(x=>x.id===i);g.done=!g.done;g.progress=g.done?100:0;save();render('goals')}
+function goalProgress(i,v){let g=db.goals.find(x=>x.id===i);g.progress=+v;g.done=g.progress===100;save()}
+function addTask(e,type){e.preventDefault();let f=new FormData(e.target);db.tasks.push({id:id(),text:f.get('text'),date:f.get('date')||'',type,goal:f.get('goal')||'',done:false});save();render(currentPage())}
+function toggleTask(i){let t=db.tasks.find(x=>x.id===i);t.done=!t.done;save();render(currentPage())}
+function delTask(i){db.tasks=db.tasks.filter(x=>x.id!==i);save();render(currentPage())}
+function addHabit(e){e.preventDefault();db.habits.push({id:id(),name:new FormData(e.target).get('name'),days:[]});save();render('habits')}
+function habitCheck(i,on){let h=db.habits.find(x=>x.id===i);h.days=h.days||[];h.days=h.days.filter(d=>d!==today());if(on)h.days.push(today());save();render('habits')}
+function delHabit(i){db.habits=db.habits.filter(x=>x.id!==i);save();render('habits')}
+function savePlan(k){let v=$('#period').value;db[k][v]=$('#planText').value;save();alert('Reja saqlandi.')}
+function showDay(d){$('#otherDay').innerHTML=taskList(db.tasks.filter(t=>t.type==='daily'&&t.date===d))}
+function addFinance(e){e.preventDefault();let f=new FormData(e.target);db.finance.push({id:id(),date:today(),kind:f.get('kind'),desc:f.get('desc'),amount:+f.get('amount')});save();render('finance')}
+function addJournal(e){e.preventDefault();let f=new FormData(e.target);db.journal.push({id:id(),date:f.get('date'),text:f.get('text')});save();render('journal')}
+function delJournal(i){db.journal=db.journal.filter(x=>x.id!==i);save();render('journal')}
+function currentPage(){return document.querySelector('.nav.active')?.dataset.page||'dashboard'}
+function exportData(){let blob=new Blob([JSON.stringify(db,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='2027-control-center-backup.json';a.click();URL.revokeObjectURL(a.href)}
+render('dashboard');
+// PWA: GitHub Pages orqali ochilganda ilova offline rejimda ham ishga tushadi.
+if('serviceWorker' in navigator && location.protocol.startsWith('http')){
+ window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(err=>console.warn('Offline rejim ro‘yxatdan o‘tmadi',err)));
+}
+</script>
+</body></html>
