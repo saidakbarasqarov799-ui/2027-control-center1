@@ -74,14 +74,50 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 </main>
 </div>
 <script>
-const KEY='controlCenter2027_v1'; // v2 bilan moslik: mavjud localStorage ma'lumotlari saqlanadi
-const blank=()=>({goals:[],tasks:[],habits:[],finance:[],journal:[],monthly:{},weekly:{},
-  focusSessions:[], weeklyReviews:[], coding:[], business:[], knowledge:[], reading:[], english:[], gym:[], timeAudit:[], ideas:[], achievements:[]});
+const KEY='controlCenter2027_v1';
+const ARRAY_KEYS=['goals','tasks','habits','finance','journal','focusSessions','weeklyReviews','coding','business','knowledge','reading','english','gym','timeAudit','ideas','achievements'];
+const blank=()=>{
+  const obj={monthly:{},weekly:{},yearReflection:''};
+  ARRAY_KEYS.forEach(k=>obj[k]=[]);
+  return obj;
+};
+function normalizeDB(raw){
+  const base=blank();
+  if(!raw || typeof raw!=='object') return base;
+  ARRAY_KEYS.forEach(k=>{ base[k]=Array.isArray(raw[k])?raw[k]:[]; });
+  base.monthly=(raw.monthly && typeof raw.monthly==='object' && !Array.isArray(raw.monthly))?raw.monthly:{};
+  base.weekly=(raw.weekly && typeof raw.weekly==='object' && !Array.isArray(raw.weekly))?raw.weekly:{};
+  base.yearReflection=typeof raw.yearReflection==='string'?raw.yearReflection:'';
+  return base;
+}
 let db=load();
-function load(){try{return {...blank(),...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch(e){return blank()}}
+function load(){
+  try{
+    const str=localStorage.getItem(KEY);
+    if(!str) return blank();
+    return normalizeDB(JSON.parse(str));
+  }catch(e){
+    console.warn('localStorage yuklashda xatolik, bo‘sh baza yaratildi:',e);
+    return blank();
+  }
+}
 function save(){
- try{const payload=JSON.stringify(db);localStorage.setItem(KEY,payload);if(localStorage.getItem(KEY)!==payload)throw new Error('Storage verification failed');const st=document.getElementById('saveStatus');if(st){st.textContent='● Saqlandi · '+new Date().toLocaleTimeString('uz-UZ',{hour:'2-digit',minute:'2-digit'});st.style.color='var(--green)'}return true}
- catch(err){const st=document.getElementById('saveStatus');if(st){st.textContent='! Saqlashda xatolik — backup oling';st.style.color='var(--red)'}console.error('Saqlash amalga oshmadi',err);alert('Ma’lumot telefon brauzeri xotirasiga yozilmadi. Maxfiy rejimni o‘chiring, saytni Chrome/Safari’da oching va qayta urinib ko‘ring. Backupni ham yuklab oling.');return false}
+ try{
+  const payload=JSON.stringify(db);
+  localStorage.setItem(KEY,payload);
+  const st=document.getElementById('saveStatus');
+  if(st){
+    st.textContent='● Saqlandi · '+new Date().toLocaleTimeString('uz-UZ',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+    st.style.color='var(--green)';
+  }
+  return true;
+ }catch(err){
+  const st=document.getElementById('saveStatus');
+  if(st){st.textContent='! Saqlashda xatolik — backup oling';st.style.color='var(--red)'}
+  console.error('Saqlash amalga oshmadi',err);
+  alert('Ma’lumot brauzer xotirasiga yozilmadi. Maxfiy (Inkognito) rejimni o‘chiring yoki Backup oling.');
+  return false;
+ }
 }
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -89,13 +125,24 @@ const today=()=>new Date().toISOString().slice(0,10);
 const dateLabel=()=>new Date().toLocaleDateString('uz-UZ',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
 const pct=(n,d)=>d?Math.round(n/d*100):0;
 const months=['Yanvar','Fevral','Mart','Aprel','May','Iyun','Iyul','Avgust','Sentabr','Oktabr','Noyabr','Dekabr'];
-function setPage(p){document.querySelectorAll('.nav').forEach(b=>b.classList.toggle('active',b.dataset.page===p));$('#pageTitle').textContent=({dashboard:'Dashboard',goals:'Yearly Goals',roadmap:'Roadmap',calendar:'Calendar',monthly:'Monthly Plan',weekly:'Weekly Plan',daily:'Daily Planner',habits:'Habit Tracker',finance:'Finance',journal:'Journal',analytics:'Analytics',review:'Year Review',breakdown:'Goal Breakdown',focus:'Focus Mode',streaks:'Streak System',weeklyReview:'Weekly Review',coding:'Coding Lab',business:'Business Manager',knowledge:'Knowledge Vault',achievements:'Achievement System',reading:'Reading Tracker',english:'English Tracker',gym:'Gym Tracker',timeAudit:'Time Audit',ideas:'Idea Bank'})[p];render(p)}
+function setPage(p){
+  document.querySelectorAll('.nav').forEach(b=>b.classList.toggle('active',b.dataset.page===p));
+  const titles={dashboard:'Dashboard',goals:'Yearly Goals',roadmap:'Roadmap',calendar:'Calendar',monthly:'Monthly Plan',weekly:'Weekly Plan',daily:'Daily Planner',habits:'Habit Tracker',finance:'Finance',journal:'Journal',analytics:'Analytics',review:'Year Review',breakdown:'Goal Breakdown',focus:'Focus Mode',streaks:'Streak System',weeklyReview:'Weekly Review',coding:'Coding Lab',business:'Business Manager',knowledge:'Knowledge Vault',achievements:'Achievement System',reading:'Reading Tracker',english:'English Tracker',gym:'Gym Tracker',timeAudit:'Time Audit',ideas:'Idea Bank'};
+  $('#pageTitle').textContent=titles[p]||'Dashboard';
+  render(p);
+}
 $('#nav').addEventListener('click',e=>{let b=e.target.closest('[data-page]');if(b)setPage(b.dataset.page)});
 $('#today').textContent=dateLabel();
 function card(title,body,span='span-6'){return `<section class="card ${span}"><div class="section-title"><h3>${title}</h3></div>${body}</section>`}
 function empty(t){return `<div class="empty">${t}</div>`}
-function taskList(items,allow=true){if(!items.length)return empty('Hozircha vazifa yo‘q. O‘zing yangi vazifa qo‘sh.');return `<div class="list">${items.map(t=>`<div class="item ${t.done?'done':''}"><input type="checkbox" ${t.done?'checked':''} onchange="toggleTask('${t.id}')"><div class="grow">${esc(t.text)}<br><small>${esc(t.date||'Sana belgilanmagan')}</small></div><button class="btn danger" onclick="delTask('${t.id}')">×</button></div>`).join('')}</div>`}
-function taskForm(type,date=''){return `<form class="formrow" onsubmit="addTask(event,'${type}')"><input class="field" name="text" placeholder="Vazifa nomi..." required><input class="field" style="max-width:155px" name="date" type="date" value="${date}"><button class="btn primary">+ Qo‘shish</button></form>`}
+function taskList(items){if(!items.length)return empty('Hozircha vazifa yo‘q. O‘zing yangi vazifa qo‘sh.');return `<div class="list">${items.map(t=>`<div class="item ${t.done?'done':''}"><input type="checkbox" ${t.done?'checked':''} onchange="toggleTask('${t.id}')"><div class="grow">${esc(t.text)}<br><small>${esc(t.date||'Sana belgilanmagan')}</small></div><button class="btn danger" onclick="delTask('${t.id}')">×</button></div>`).join('')}</div>`}
+function taskForm(type,date=''){return `<form class="formrow" onsubmit="addTask(event,'${type}')"><input class="field" name="text" placeholder="Vazifa nomi..." required><input class="field" style="max-width:155px" name="date" type="date" value="${date}"><button class="btn primary" type="submit">+ Qo‘shish</button></form>`}
+
+const moduleMeta={
+  coding:{key:'coding'},business:{key:'business'},knowledge:{key:'knowledge'},reading:{key:'reading'},
+  english:{key:'english'},gym:{key:'gym'},timeAudit:{key:'timeAudit'},ideas:{key:'ideas'}
+};
+
 function render(p='dashboard'){
  const c=$('#content'); let html='';
  if(p==='dashboard'){
@@ -111,14 +158,13 @@ function render(p='dashboard'){
   </div>`;
  }
  if(p==='goals'){
-  html=`<div class="grid">${card('Yangi yillik maqsad',`<form class="formrow" onsubmit="addGoal(event)"><input class="field" name="name" placeholder="Maqsadingni o‘zing yoz..." required><input class="field" name="area" placeholder="Yo‘nalish (ixtiyoriy)"><button class="btn primary">+ Maqsad qo‘shish</button></form><p class="sub">Bu yerga faqat o‘zing belgilagan maqsadlarni kirit. Tayyor maqsadlar qo‘shilmagan.</p>`,'span-12')}
+  html=`<div class="grid">${card('Yangi yillik maqsad',`<form class="formrow" onsubmit="addGoal(event)"><input class="field" name="name" placeholder="Maqsadingni o‘zing yoz..." required><input class="field" name="area" placeholder="Yo‘nalish (ixtiyoriy)"><button class="btn primary" type="submit">+ Maqsad qo‘shish</button></form><p class="sub">Bu yerga faqat o‘zing belgilagan maqsadlarni kirit.</p>`,'span-12')}
   ${card('Mening maqsadlarim',db.goals.length?`<div class="list">${db.goals.map(g=>`<div class="item"><input type="checkbox" ${g.done?'checked':''} onchange="goalDone('${g.id}')"><div class="grow"><b>${esc(g.name)}</b><br><small>${esc(g.area||'Yo‘nalish belgilanmagan')}</small><div class="progress"><i style="width:${g.progress||0}%"></i></div><input aria-label="Progress" type="range" min="0" max="100" value="${g.progress||0}" style="width:100%;accent-color:var(--gold)" oninput="goalProgress('${g.id}',this.value)"></div><button class="btn danger" onclick="delGoal('${g.id}')">×</button></div>`).join('')}</div>`:empty('Hozircha maqsad kiritilmagan.'),'span-12')}</div>`;
  }
  if(p==='roadmap'){
-  html=`<div class="grid">${card('Maqsad uchun qadamlar',`<form class="formrow" onsubmit="addTask(event,'roadmap')"><select class="field" name="goal" required><option value="">Maqsadni tanla</option>${db.goals.map(g=>`<option value="${g.id}">${esc(g.name)}</option>`).join('')}</select><input class="field" name="text" placeholder="Keyingi aniq qadam..." required><input class="field" name="date" type="date"><button class="btn primary">+ Qadam</button></form>`,'span-12')}
+  html=`<div class="grid">${card('Maqsad uchun qadamlar',`<form class="formrow" onsubmit="addTask(event,'roadmap')"><select class="field" name="goal" required><option value="">Maqsadni tanla</option>${db.goals.map(g=>`<option value="${g.id}">${esc(g.name)}</option>`).join('')}</select><input class="field" name="text" placeholder="Keyingi aniq qadam..." required><input class="field" name="date" type="date"><button class="btn primary" type="submit">+ Qadam</button></form>`,'span-12')}
   ${db.goals.map(g=>card(g.name,taskList(db.tasks.filter(t=>t.type==='roadmap'&&t.goal===g.id)),'span-6')).join('')||card('Roadmap',empty('Avval Yearly Goals bo‘limida maqsad kirit.'))}</div>`;
  }
-
  if(p==='calendar'){
   let month=Number(window.calendarMonth||1), first=new Date(2027,month-1,1), days=new Date(2027,month,0).getDate(), offset=(first.getDay()+6)%7;
   let cells=Array(offset).fill('<div></div>');
@@ -134,7 +180,7 @@ function render(p='dashboard'){
  }
  if(p==='monthly'||p==='weekly'){
   let isM=p==='monthly', key=isM?'monthly':'weekly', val=isM?String(new Date().getMonth()+1):today().slice(0,10);
-  html=`<div class="grid">${card(isM?'Oylik reja':'Haftalik reja',`<label class="muted">${isM?'Oy':'Hafta boshlanish sanasi'}</label><div class="formrow">${isM?`<select class="field" id="period">${months.map((m,i)=>`<option value="${i+1}" ${val==i+1?'selected':''}>${m}</option>`).join('')}</select>`:`<input class="field" id="period" type="date" value="${val}">`}<button class="btn primary" onclick="savePlan('${key}')">Saqlash</button></div><textarea class="field" id="planText" placeholder="Rejangni o‘zing yoz...">${esc(db[key][val]||'')}</textarea>`,'span-12')}
+  html=`<div class="grid">${card(isM?'Oylik reja':'Haftalik reja',`<label class="muted">${isM?'Oy':'Hafta boshlanish sanasi'}</label><div class="formrow">${isM?`<select class="field" id="period" onchange="$('#planText').value=db.monthly[this.value]||''">${months.map((m,i)=>`<option value="${i+1}" ${val==i+1?'selected':''}>${m}</option>`).join('')}</select>`:`<input class="field" id="period" type="date" value="${val}" onchange="$('#planText').value=db.weekly[this.value]||''">`}<button class="btn primary" onclick="savePlan('${key}')">Saqlash</button></div><textarea class="field" id="planText" placeholder="Rejangni o‘zing yoz...">${esc(db[key][val]||'')}</textarea>`,'span-12')}
   ${card('Vazifalar',taskForm(isM?'monthly':'weekly')+taskList(db.tasks.filter(t=>t.type===(isM?'monthly':'weekly'))),'span-12')}</div>`;
  }
  if(p==='daily'){
@@ -142,90 +188,60 @@ function render(p='dashboard'){
   ${card('Boshqa kunlar',`<input class="field" id="dayPick" type="date" value="${today()}" onchange="showDay(this.value)"><div id="otherDay">${taskList(db.tasks.filter(t=>t.type==='daily'&&t.date===today()))}</div>`,'span-4')}</div>`;
  }
  if(p==='habits'){
-  html=`<div class="grid">${card('Yangi odat',`<form class="formrow" onsubmit="addHabit(event)"><input class="field" name="name" placeholder="Odat nomi..." required><button class="btn primary">+ Odat</button></form>`,'span-12')}
+  html=`<div class="grid">${card('Yangi odat',`<form class="formrow" onsubmit="addHabit(event)"><input class="field" name="name" placeholder="Odat nomi..." required><button class="btn primary" type="submit">+ Odat</button></form>`,'span-12')}
   ${card('Odatlarim',db.habits.length?`<div class="list">${db.habits.map(h=>`<div class="item"><input type="checkbox" ${h.days?.includes(today())?'checked':''} onchange="habitCheck('${h.id}',this.checked)"><div class="grow"><b>${esc(h.name)}</b><br><small>${h.days?.length||0} kun belgilangan</small></div><button class="btn danger" onclick="delHabit('${h.id}')">×</button></div>`).join('')}</div>`:empty('Kuzatmoqchi bo‘lgan odatlaringni o‘zing qo‘sh.'),'span-12')}</div>`;
  }
  if(p==='finance'){
-  let income=db.finance.filter(x=>x.kind==='income').reduce((a,x)=>a+x.amount,0), expense=db.finance.filter(x=>x.kind==='expense').reduce((a,x)=>a+x.amount,0);
+  let income=db.finance.filter(x=>x.kind==='income').reduce((a,x)=>a+Number(x.amount||0),0), expense=db.finance.filter(x=>x.kind==='expense').reduce((a,x)=>a+Number(x.amount||0),0);
   html=`<div class="grid">${card('Moliyaviy holat',`<div class="stat">${(income-expense).toLocaleString('uz-UZ')} so‘m</div><div class="sub">Kiritilgan daromad minus xarajat</div><p class="gold">Daromad: ${income.toLocaleString('uz-UZ')} so‘m</p><p class="muted">Xarajat: ${expense.toLocaleString('uz-UZ')} so‘m</p>`,'span-4')}
-  ${card('Yangi yozuv',`<form class="formrow" onsubmit="addFinance(event)"><select class="field" name="kind"><option value="income">Daromad</option><option value="expense">Xarajat</option></select><input class="field" name="desc" placeholder="Izoh..." required><input class="field" name="amount" type="number" min="0" placeholder="Summa (so‘m)" required><button class="btn primary">Qo‘shish</button></form>`,'span-8')}
-  ${card('Tranzaksiyalar',db.finance.length?`<table><tr><th>Sana</th><th>Izoh</th><th>Turi</th><th>Summa</th></tr>${db.finance.slice().reverse().map(x=>`<tr><td>${x.date}</td><td>${esc(x.desc)}</td><td>${x.kind==='income'?'Daromad':'Xarajat'}</td><td>${x.amount.toLocaleString('uz-UZ')}</td></tr>`).join('')}</table>`:empty('Hali yozuv yo‘q.'),'span-12')}</div>`;
+  ${card('Yangi yozuv',`<form class="formrow" onsubmit="addFinance(event)"><select class="field" name="kind"><option value="income">Daromad</option><option value="expense">Xarajat</option></select><input class="field" name="desc" placeholder="Izoh..." required><input class="field" name="amount" type="number" min="0" placeholder="Summa (so‘m)" required><button class="btn primary" type="submit">Qo‘shish</button></form>`,'span-8')}
+  ${card('Tranzaksiyalar',db.finance.length?`<table><tr><th>Sana</th><th>Izoh</th><th>Turi</th><th>Summa</th></tr>${db.finance.slice().reverse().map(x=>`<tr><td>${esc(x.date)}</td><td>${esc(x.desc)}</td><td>${x.kind==='income'?'Daromad':'Xarajat'}</td><td>${Number(x.amount||0).toLocaleString('uz-UZ')}</td></tr>`).join('')}</table>`:empty('Hali yozuv yo‘q.'),'span-12')}</div>`;
  }
  if(p==='journal'){
-  html=`<div class="grid">${card('Kunlik qayd',`<form onsubmit="addJournal(event)"><input class="field" name="date" type="date" value="${today()}"><textarea class="field" name="text" placeholder="Bugungi fikrlar, xulosalar, o‘rganganlaring..." required></textarea><button class="btn primary">Yozuvni saqlash</button></form>`,'span-12')}
-  ${card('Yozuvlar tarixi',db.journal.length?`<div class="list">${db.journal.slice().reverse().map(j=>`<div class="item"><div class="grow"><small>${j.date}</small><p>${esc(j.text)}</p></div><button class="btn danger" onclick="delJournal('${j.id}')">×</button></div>`).join('')}</div>`:empty('Hali kundalik yozuv yo‘q.'),'span-12')}</div>`;
+  html=`<div class="grid">${card('Kunlik qayd',`<form onsubmit="addJournal(event)"><input class="field" name="date" type="date" value="${today()}"><textarea class="field" name="text" placeholder="Bugungi fikrlar, xulosalar, o‘rganganlaring..." required style="margin-top:8px"></textarea><button class="btn primary" type="submit" style="margin-top:8px">Yozuvni saqlash</button></form>`,'span-12')}
+  ${card('Yozuvlar tarixi',db.journal.length?`<div class="list">${db.journal.slice().reverse().map(j=>`<div class="item"><div class="grow"><small>${esc(j.date)}</small><p>${esc(j.text)}</p></div><button class="btn danger" onclick="delJournal('${j.id}')">×</button></div>`).join('')}</div>`:empty('Hali kundalik yozuv yo‘q.'),'span-12')}</div>`;
  }
  if(p==='analytics'){
   let done=db.tasks.filter(t=>t.done).length,total=db.tasks.length, gd=db.goals.filter(g=>g.done).length;
   html=`<div class="grid">${card('Umumiy statistika',`<div class="stat">${pct(done,total)}%</div><div class="sub">Vazifalarning bajarilish ulushi (${done}/${total})</div><div class="progress"><i style="width:${pct(done,total)}%"></i></div><p>Yakunlangan maqsadlar: <b>${gd}/${db.goals.length}</b></p><p>Jurnal yozuvlari: <b>${db.journal.length}</b></p><p>Kuzatilayotgan odatlar: <b>${db.habits.length}</b></p>`,'span-6')}
-  ${card('Eslatma',`<p class="muted">Bu statistika faqat dasturga o‘zing kiritgan ma’lumotlarga asoslanadi. Ma’lumotlar avtomatik ravishda tekshirilmaydi.</p><button class="btn" onclick="exportData()">Backup yuklab olish</button>`,'span-6')}</div>`;
+  ${card('Eslatma',`<p class="muted">Bu statistika faqat dasturga o‘zing kiritgan ma’lumotlarga asoslanadi.</p><button class="btn" onclick="exportData()">Backup yuklab olish</button>`,'span-6')}</div>`;
  }
-
  if(p==='review'){
   let done=db.tasks.filter(t=>t.done).length, total=db.tasks.length;
-  let income=db.finance.filter(x=>x.kind==='income').reduce((a,x)=>a+x.amount,0);
-  let expense=db.finance.filter(x=>x.kind==='expense').reduce((a,x)=>a+x.amount,0);
+  let income=db.finance.filter(x=>x.kind==='income').reduce((a,x)=>a+Number(x.amount||0),0);
+  let expense=db.finance.filter(x=>x.kind==='expense').reduce((a,x)=>a+Number(x.amount||0),0);
   let monthRows=months.map((m,i)=>{let prefix=`2027-${String(i+1).padStart(2,'0')}`;let ts=db.tasks.filter(t=>t.date?.startsWith(prefix));let js=db.journal.filter(j=>j.date?.startsWith(prefix));return `<tr><td>${m}</td><td>${ts.length}</td><td>${ts.filter(t=>t.done).length}</td><td>${js.length}</td><td>${db.monthly[i+1]?'Bor':'—'}</td></tr>`}).join('');
   html=`<div class="grid">
-   ${card('2027 yil yakuniy ko‘rinishi',`<p class="muted">Bu hisobot yil davomida o‘zing kiritgan ma’lumotlar asosida tuziladi. Yil oxirida qayta ko‘rib chiq.</p><div class="stat">${pct(done,total)}%</div><div class="sub">Vazifalar bajarilishi · ${done}/${total}</div><div class="progress"><i style="width:${pct(done,total)}%"></i></div><p>Maqsadlar: <b>${db.goals.filter(g=>g.done).length}/${db.goals.length}</b> yakunlangan</p><p>Jurnal: <b>${db.journal.length}</b> yozuv</p><p>Odatlar: <b>${db.habits.length}</b> ta kuzatuv odati</p>`,'span-6')}
+   ${card('2027 yil yakuniy ko‘rinishi',`<p class="muted">Bu hisobot yil davomida o‘zing kiritgan ma’lumotlar asosida tuziladi.</p><div class="stat">${pct(done,total)}%</div><div class="sub">Vazifalar bajarilishi · ${done}/${total}</div><div class="progress"><i style="width:${pct(done,total)}%"></i></div><p>Maqsadlar: <b>${db.goals.filter(g=>g.done).length}/${db.goals.length}</b> yakunlangan</p><p>Jurnal: <b>${db.journal.length}</b> yozuv</p><p>Odatlar: <b>${db.habits.length}</b> ta kuzatuv odati</p>`,'span-6')}
    ${card('Moliya yakuni',`<p class="gold">Daromad: <b>${income.toLocaleString('uz-UZ')} so‘m</b></p><p>Xarajat: <b>${expense.toLocaleString('uz-UZ')} so‘m</b></p><div class="stat">${(income-expense).toLocaleString('uz-UZ')}</div><div class="sub">Sof farq (so‘m)</div>`,'span-6')}
    ${card('Oylar bo‘yicha faoliyat',`<table><tr><th>Oy</th><th>Vazifa</th><th>Bajarildi</th><th>Jurnal</th><th>Reja</th></tr>${monthRows}</table>`,'span-12')}
-   ${card('Yil yakuni xulosasi',`<textarea class="field" id="yearReflection" placeholder="Bu yil nimalarga erishdim? Nimalarni o‘rgandim? Nima yaxshi ishladi? Keyingi yil nimani o‘zgartiraman...">${esc(db.yearReflection||'')}</textarea><button class="btn primary" onclick="saveReflection()">Xulosani saqlash</button>`,'span-12')}
-   ${card('Zaxira nusxasi',`<p class="muted">Ma’lumotlaringni JSON faylga saqlab qo‘y yoki avvalgi backup faylini qayta yukla.</p><div class="formrow"><button class="btn" onclick="exportData()">↓ Backup yuklab olish</button><label class="btn">↑ Backup tiklash <input type="file" accept="application/json" onchange="importData(event)" hidden></label></div>`,'span-12')}
-  </div>`;
- }
-
- // V3 modules
-
- const moduleMeta={
-  coding:{key:'coding'},business:{key:'business'},knowledge:{key:'knowledge'},reading:{key:'reading'},
-  english:{key:'english'},gym:{key:'gym'},timeAudit:{key:'timeAudit'},ideas:{key:'ideas'}
- };
- function modulePage(key){
-  const arr=db[moduleMeta[key].key]||[];
-  let fields='';
-  if(key==='coding') fields=`<input class="field" name="language" placeholder="Til / texnologiya"><select class="field" name="status"><option>Rejalashtirilgan</option><option>Jarayonda</option><option>Tugallangan</option></select>`;
-  if(key==='business') fields=`<select class="field" name="status"><option>Rejalashtirilgan</option><option>Jarayonda</option><option>Kutilyapti</option><option>Tugallangan</option></select><input class="field" name="amount" type="number" min="0" placeholder="Qiymat (ixtiyoriy)">`;
-  if(key==='knowledge') fields=`<input class="field" name="category" placeholder="Kategoriya / teglar">`;
-  if(key==='reading') fields=`<input class="field" name="author" placeholder="Muallif (ixtiyoriy)"><input class="field" name="pages" type="number" inputmode="numeric" min="0" step="1" placeholder="O‘qilgan sahifa soni" required><input class="field" name="total" type="number" inputmode="numeric" min="1" step="1" placeholder="Kitob jami sahifasi (ixtiyoriy)"><textarea class="field" name="detail" placeholder="Kitob haqida izoh / fikrlar" rows="3"></textarea>`;
-  if(key==='english') fields=`<select class="field" name="skill"><option>Speaking</option><option>Listening</option><option>Reading</option><option>Writing</option><option>Grammar</option><option>Vocabulary</option></select><input class="field" name="minutes" type="number" min="1" placeholder="Daqiqa" required>`;
-  if(key==='gym') fields=`<input class="field" name="sets" type="number" min="1" placeholder="Set"><input class="field" name="reps" type="number" min="1" placeholder="Reps"><input class="field" name="weight" type="number" min="0" step="0.5" placeholder="Og‘irlik (kg)">`;
-  if(key==='timeAudit') fields=`<select class="field" name="category"><option>Work</option><option>Study</option><option>Business</option><option>Health</option><option>Leisure</option><option>Other</option></select><input class="field" name="minutes" type="number" min="1" placeholder="Daqiqa" required>`;
-  if(key==='ideas') fields=`<select class="field" name="status"><option>Inbox</option><option>Ko‘rib chiqiladi</option><option>Amalga oshirilmoqda</option><option>Arxiv</option></select>`;
-  const totalMinutes=arr.reduce((s,x)=>s+(Number(x.minutes)||0),0),totalPages=arr.reduce((s,x)=>s+(Number(x.pages)||0),0);
-  let metric=key==='reading'?`${totalPages} sahifa o‘qildi`:key==='english'?`${totalMinutes} daqiqa mashq`:key==='timeAudit'?`${(totalMinutes/60).toFixed(1)} soat qayd etildi`:key==='coding'||key==='business'?`${arr.filter(x=>x.status==='Tugallangan').length}/${arr.length} tugallangan`:key==='gym'?`${arr.length} mashq qaydi`:`${arr.length} ta yozuv`;
-  const info=x=>[x.language,x.status,x.amount?Number(x.amount).toLocaleString('uz-UZ'):'',x.category,x.author,x.pages!==undefined?`${x.pages}/${x.total||'?'} sahifa`:'',x.skill,x.minutes?`${x.minutes} daqiqa`:'',x.sets?`${x.sets} set`:'',x.reps?`${x.reps} reps`:'',x.weight?`${x.weight} kg`:'' ].filter(Boolean).join(' · ');
-  return `<div class="grid">
-   ${card('Ko‘rsatkich',`<div class="stat">${arr.length}</div><div class="sub">${metric}</div>`,'span-4')}
-   ${card('Yangi yozuv',`<form class="formrow" onsubmit="addModuleEntry(event,'${key}')"><input class="field" name="name" placeholder="${key==='reading'?'Kitob nomi':key==='gym'?'Mashq nomi':key==='ideas'?'G‘oya sarlavhasi':'Yozuv nomi'}" required>${key==='reading'?'':`<input class="field" name="detail" placeholder="Izoh / natija">`}<input class="field" name="date" type="date" value="${today()}">${fields}<button class="btn primary" type="submit">${key==='reading'?'Kitobni saqlash':'+ Saqlash'}</button></form>`,'span-8')}
-   ${card('Barcha yozuvlar',arr.length?`<div class="list">${arr.slice().reverse().map(x=>`<div class="item"><div class="grow"><b>${esc(x.name)}</b><br><small>${esc(x.date||'')}${info(x)?' · '+esc(info(x)):''}</small>${x.detail?`<p class="sub">${esc(x.detail)}</p>`:''}${key==='reading'?`<div class="progress"><i style="width:${x.total?Math.min(100,100*x.pages/x.total):0}%"></i></div>`:''}</div><button class="btn danger" onclick="deleteModuleEntry('${key}','${x.id}')">×</button></div>`).join('')}</div>`:empty('Hozircha yozuv yo‘q.'),'span-12')}
+   ${card('Yil yakuni xulosasi',`<textarea class="field" id="yearReflection" placeholder="Bu yil nimalarga erishdim?...">${esc(db.yearReflection||'')}</textarea><button class="btn primary" style="margin-top:8px" onclick="saveReflection()">Xulosani saqlash</button>`,'span-12')}
   </div>`;
  }
  if(p==='breakdown'){
-  html=`<div class="grid">${card('Maqsadni bosqichlarga ajratish',`<form class="formrow" onsubmit="addBreakdown(event)"><select class="field" name="goal" required><option value="">Maqsadni tanlang</option>${db.goals.map(g=>`<option value="${g.id}">${esc(g.name)}</option>`).join('')}</select><input class="field" name="step" placeholder="Kichik qadam..." required><input class="field" name="date" type="date"><button class="btn primary">+ Qadam</button></form>`,'span-12')}
+  html=`<div class="grid">${card('Maqsadni bosqichlarga ajratish',`<form class="formrow" onsubmit="addBreakdown(event)"><select class="field" name="goal" required><option value="">Maqsadni tanlang</option>${db.goals.map(g=>`<option value="${g.id}">${esc(g.name)}</option>`).join('')}</select><input class="field" name="step" placeholder="Kichik qadam..." required><input class="field" name="date" type="date"><button class="btn primary" type="submit">+ Qadam</button></form>`,'span-12')}
    ${db.goals.map(g=>card(g.name,taskList(db.tasks.filter(t=>t.type==='breakdown'&&t.goal===g.id)),'span-6')).join('')||card('Maqsadlar',empty('Avval Yearly Goals bo‘limida maqsad yarating.'),'span-12')}</div>`;
  }
-
  if(p==='focus'){
-  const mins=db.focusSessions.reduce((a,x)=>a+x.minutes,0);
+  const mins=db.focusSessions.reduce((a,x)=>a+Number(x.minutes||0),0);
   html=`<div class="grid">
    ${card('Focus timer',`<div class="eyebrow">DEEP WORK SESSION</div><div id="focusClock" class="stat" style="font-size:54px;letter-spacing:2px">25:00</div><div class="progress"><i id="focusBar" style="width:0%"></i></div><input class="field" id="focusTask" placeholder="Fokus vazifasi..."><div class="formrow"><select class="field" id="focusDuration"><option value="25">25 daqiqa · Pomodoro</option><option value="45">45 daqiqa</option><option value="50">50 daqiqa</option><option value="60">60 daqiqa</option><option value="90">90 daqiqa</option></select><button class="btn primary" onclick="startFocus()">▶ Start / Resume</button><button class="btn" onclick="pauseFocus()">Ⅱ Pause</button><button class="btn" onclick="resetFocus()">↺ Reset</button></div><p class="sub" id="focusStatus">Timer tayyor.</p>`,'span-7')}
    ${card('Focus statistikasi',`<div class="stat">${mins}</div><div class="sub">Jami fokus daqiqalari · ${db.focusSessions.length} sessiya</div>`,'span-5')}
-   ${card('Sessiyalar tarixi',db.focusSessions.length?`<div class="list">${db.focusSessions.slice().reverse().map(x=>`<div class="item"><div class="grow"><b>${esc(x.task)}</b><br><small>${x.date} · ${x.minutes} daqiqa</small></div></div>`).join('')}</div>`:empty('Yakunlangan sessiyalar shu yerda ko‘rinadi.'),'span-12')}
+   ${card('Sessiyalar tarixi',db.focusSessions.length?`<div class="list">${db.focusSessions.slice().reverse().map(x=>`<div class="item"><div class="grow"><b>${esc(x.task)}</b><br><small>${esc(x.date)} · ${x.minutes} daqiqa</small></div></div>`).join('')}</div>`:empty('Yakunlangan sessiyalar shu yerda ko‘rinadi.'),'span-12')}
   </div>`;
  }
  if(p==='streaks'){
   const dates=[...new Set(db.habits.flatMap(h=>h.days||[]))].sort().reverse();
   const streak=(()=>{let n=0,d=new Date();for(let i=0;i<366;i++){let s=d.toISOString().slice(0,10);if(dates.includes(s)){n++;d.setDate(d.getDate()-1)}else if(i===0){d.setDate(d.getDate()-1)}else break}return n})();
-  html=`<div class="grid">${card('Consistency streak',`<div class="stat">${streak} 🔥</div><div class="sub">Ketma-ket odat bajarilgan kunlar (bugungi kun bo‘sh bo‘lsa, kechadan hisoblanadi)</div>`,'span-4')}
+  html=`<div class="grid">${card('Consistency streak',`<div class="stat">${streak} 🔥</div><div class="sub">Ketma-ket odat bajarilgan kunlar</div>`,'span-4')}
   ${card('Faol kunlar',`<div class="stat">${dates.length}</div><div class="sub">Odat belgilangan noyob kunlar</div>`,'span-4')}
   ${card('Odatlar',`<div class="stat">${db.habits.length}</div><div class="sub">Kuzatilayotgan odatlar</div>`,'span-4')}
   ${card('Odatlar bo‘yicha holat',db.habits.length?`<div class="list">${db.habits.map(h=>`<div class="item"><div class="grow"><b>${esc(h.name)}</b><br><small>${h.days?.length||0} kun bajarilgan</small></div></div>`).join('')}</div>`:empty('Habits bo‘limida odat qo‘shing.'),'span-12')}</div>`;
  }
  if(p==='weeklyReview'){
   const wk=today(), review=db.weeklyReviews.find(x=>x.week===wk);
-  html=`<div class="grid">${card('Haftalik tahlil',`<label class="muted">Hafta sanasi</label><input class="field" id="reviewWeek" type="date" value="${wk}"><textarea class="field" id="reviewWins" placeholder="Bu hafta nimalar yaxshi bo‘ldi?">${esc(review?.wins||'')}</textarea><textarea class="field" id="reviewImprove" placeholder="Nimani yaxshilash kerak?">${esc(review?.improve||'')}</textarea><textarea class="field" id="reviewNext" placeholder="Keyingi hafta uchun 3 ta ustuvor yo‘nalish...">${esc(review?.next||'')}</textarea><button class="btn primary" onclick="saveWeeklyReview()">Haftalik review saqlash</button>`,'span-12')}
-  ${card('Saqlangan reviewlar',db.weeklyReviews.length?`<div class="list">${db.weeklyReviews.slice().reverse().map(x=>`<div class="item"><div class="grow"><b>${x.week}</b><p class="sub">${esc(x.wins||'')}</p><small>Keyingi qadam: ${esc(x.next||'—')}</small></div></div>`).join('')}</div>`:empty('Hali haftalik review yo‘q.'),'span-12')}</div>`;
+  html=`<div class="grid">${card('Haftalik tahlil',`<label class="muted">Hafta sanasi</label><input class="field" id="reviewWeek" type="date" value="${wk}"><textarea class="field" id="reviewWins" placeholder="Bu hafta nimalar yaxshi bo‘ldi?" style="margin-top:8px">${esc(review?.wins||'')}</textarea><textarea class="field" id="reviewImprove" placeholder="Nimani yaxshilash kerak?" style="margin-top:8px">${esc(review?.improve||'')}</textarea><textarea class="field" id="reviewNext" placeholder="Keyingi hafta uchun 3 ta ustuvor yo‘nalish..." style="margin-top:8px">${esc(review?.next||'')}</textarea><button class="btn primary" style="margin-top:8px" onclick="saveWeeklyReview()">Haftalik review saqlash</button>`,'span-12')}
+  ${card('Saqlangan reviewlar',db.weeklyReviews.length?`<div class="list">${db.weeklyReviews.slice().reverse().map(x=>`<div class="item"><div class="grow"><b>${esc(x.week)}</b><p class="sub">${esc(x.wins||'')}</p><small>Keyingi qadam: ${esc(x.next||'—')}</small></div></div>`).join('')}</div>`:empty('Hali haftalik review yo‘q.'),'span-12')}</div>`;
  }
  if(p==='achievements'){
   const earned=[...(db.goals.some(g=>g.done)?['Goal Getter']:[]),...(db.tasks.filter(t=>t.done).length>=10?['Execution ×10']:[]),...(db.journal.length>=7?['Reflector ×7']:[]),...(db.focusSessions.length>=5?['Deep Focus ×5']:[]),...(db.habits.some(h=>(h.days||[]).length>=7)?['Consistency ×7']:[])];
@@ -237,20 +253,57 @@ function render(p='dashboard'){
  c.innerHTML=html;
 }
 
+function modulePage(key){
+  const arr=db[moduleMeta[key].key]||[];
+  let fields='';
+  if(key==='coding') fields=`<input class="field" name="language" placeholder="Til / texnologiya"><select class="field" name="status"><option>Rejalashtirilgan</option><option>Jarayonda</option><option>Tugallangan</option></select>`;
+  if(key==='business') fields=`<select class="field" name="status"><option>Rejalashtirilgan</option><option>Jarayonda</option><option>Kutilyapti</option><option>Tugallangan</option></select><input class="field" name="amount" type="number" min="0" placeholder="Qiymat (ixtiyoriy)">`;
+  if(key==='knowledge') fields=`<input class="field" name="category" placeholder="Kategoriya / teglar">`;
+  if(key==='reading') fields=`<input class="field" name="author" placeholder="Muallif (ixtiyoriy)"><input class="field" name="pages" type="number" inputmode="numeric" min="0" step="1" placeholder="O‘qilgan sahifa" required><input class="field" name="total" type="number" inputmode="numeric" min="1" step="1" placeholder="Jami sahifa (ixtiyoriy)"><textarea class="field" name="detail" placeholder="Kitob haqida izoh / fikrlar" rows="2"></textarea>`;
+  if(key==='english') fields=`<select class="field" name="skill"><option>Speaking</option><option>Listening</option><option>Reading</option><option>Writing</option><option>Grammar</option><option>Vocabulary</option></select><input class="field" name="minutes" type="number" min="1" placeholder="Daqiqa" required>`;
+  if(key==='gym') fields=`<input class="field" name="sets" type="number" min="1" placeholder="Set"><input class="field" name="reps" type="number" min="1" placeholder="Reps"><input class="field" name="weight" type="number" min="0" step="0.5" placeholder="Og‘irlik (kg)">`;
+  if(key==='timeAudit') fields=`<select class="field" name="category"><option>Work</option><option>Study</option><option>Business</option><option>Health</option><option>Leisure</option><option>Other</option></select><input class="field" name="minutes" type="number" min="1" placeholder="Daqiqa" required>`;
+  if(key==='ideas') fields=`<select class="field" name="status"><option>Inbox</option><option>Ko‘rib chiqiladi</option><option>Amalga oshirilmoqda</option><option>Arxiv</option></select>`;
+  const totalMinutes=arr.reduce((s,x)=>s+(Number(x.minutes)||0),0),totalPages=arr.reduce((s,x)=>s+(Number(x.pages)||0),0);
+  let metric=key==='reading'?`${totalPages} sahifa o‘qildi`:key==='english'?`${totalMinutes} daqiqa mashq`:key==='timeAudit'?`${(totalMinutes/60).toFixed(1)} soat qayd etildi`:key==='coding'||key==='business'?`${arr.filter(x=>x.status==='Tugallangan').length}/${arr.length} tugallangan`:key==='gym'?`${arr.length} mashq qaydi`:`${arr.length} ta yozuv`;
+  const info=x=>[x.language,x.status,x.amount?Number(x.amount).toLocaleString('uz-UZ'):'',x.category,x.author,x.pages!==undefined?`${x.pages}/${x.total||'?'} sahifa`:'',x.skill,x.minutes?`${x.minutes} daqiqa`:'',x.sets?`${x.sets} set`:'',x.reps?`${x.reps} reps`:'',x.weight?`${x.weight} kg`:'' ].filter(Boolean).join(' · ');
+  return `<div class="grid">
+   ${card('Ko‘rsatkich',`<div class="stat">${arr.length}</div><div class="sub">${metric}</div>`,'span-4')}
+   ${card('Yangi yozuv',`<form class="formrow" onsubmit="addModuleEntry(event,'${key}')"><input class="field" name="name" placeholder="${key==='reading'?'Kitob nomi':key==='gym'?'Mashq nomi':key==='ideas'?'G‘oya sarlavhasi':'Yozuv nomi'}" required>${key==='reading'?'':`<input class="field" name="detail" placeholder="Izoh / natija">`}<input class="field" name="date" type="date" value="${today()}">${fields}<button class="btn primary" type="submit">${key==='reading'?'Kitobni saqlash':'+ Saqlash'}</button></form>`,'span-8')}
+   ${card('Barcha yozuvlar',arr.length?`<div class="list">${arr.slice().reverse().map(x=>`<div class="item"><div class="grow"><b>${esc(x.name)}</b><br><small>${esc(x.date||'')}${info(x)?' · '+esc(info(x)):''}</small>${x.detail?`<p class="sub">${esc(x.detail)}</p>`:''}${key==='reading'?`<div class="progress"><i style="width:${x.total?Math.min(100,100*Number(x.pages||0)/Number(x.total)):0}%"></i></div>`:''}</div><button class="btn danger" onclick="deleteModuleEntry('${key}','${x.id}')">×</button></div>`).join('')}</div>`:empty('Hozircha yozuv yo‘q.'),'span-12')}
+  </div>`;
+}
 
 function addModuleEntry(e,key){
  e.preventDefault();
  const form=e.currentTarget;
- if(!form.reportValidity()) return;
- const f=new FormData(form),x={id:id(),name:String(f.get('name')||'').trim(),detail:String(f.get('detail')||'').trim(),date:f.get('date')||today()};
- ['language','status','amount','category','author','pages','total','skill','minutes','sets','reps','weight'].forEach(k=>{const v=f.get(k);if(v!==null&&String(v).trim()!=='')x[k]=['amount','pages','total','minutes','sets','reps','weight'].includes(k)?Number(v):String(v).trim()});
- if(key==='reading'&&(!Number.isInteger(x.pages)||x.pages<0)){alert('O‘qilgan sahifalar sonini kiriting.');return}
- if(key==='reading'&&x.total!==undefined&&(!Number.isInteger(x.total)||x.total<1)){alert('Jami sahifalar soni kamida 1 bo‘lishi kerak.');return}
- if(key==='reading'&&x.total!==undefined&&x.pages>x.total){alert('O‘qilgan sahifa jami sahifadan ko‘p bo‘lishi mumkin emas.');return}
- db[moduleMeta[key].key].push(x);
- if(!save()){db[moduleMeta[key].key].pop();return;}
+ const f=new FormData(form);
+ const name=String(f.get('name')||'').trim();
+ if(!name){alert('Nomi bo‘sh bo‘lishi mumkin emas.');return;}
+ const x={id:id(),name,detail:String(f.get('detail')||'').trim(),date:f.get('date')||today()};
+ ['language','status','amount','category','author','pages','total','skill','minutes','sets','reps','weight'].forEach(k=>{
+   const v=f.get(k);
+   if(v!==null && String(v).trim()!==''){
+     x[k]=['amount','pages','total','minutes','sets','reps','weight'].includes(k)?Number(v):String(v).trim();
+   }
+ });
+ if(key==='reading'){
+   const pages=Number(f.get('pages'));
+   if(Number.isNaN(pages) || pages<0){alert('O‘qilgan sahifalar sonini to‘g‘ri kiriting.');return;}
+   x.pages=Math.floor(pages);
+   if(x.total!==undefined){
+     if(Number.isNaN(x.total) || x.total<1){alert('Jami sahifalar soni kamida 1 bo‘lishi kerak.');return;}
+     x.total=Math.floor(x.total);
+     if(x.pages>x.total){alert('O‘qilgan sahifa jami sahifadan ko‘p bo‘lishi mumkin emas.');return;}
+   }
+ }
+ const targetKey=moduleMeta[key].key;
+ if(!Array.isArray(db[targetKey])) db[targetKey]=[];
+ db[targetKey].push(x);
+ if(!save()){db[targetKey].pop();return;}
  render(key);
 }
+
 let focusState={total:1500000,remaining:1500000,running:false,task:'',timer:null};
 function paintFocus(){let el=document.getElementById('focusClock');if(!el)return;let s=Math.max(0,Math.ceil(focusState.remaining/1000));el.textContent=String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');let b=document.getElementById('focusBar');if(b)b.style.width=(100*(focusState.total-focusState.remaining)/focusState.total)+'%';let st=document.getElementById('focusStatus');if(st)st.textContent=focusState.running?'Fokus davom etmoqda.':'Timer pauzada yoki tayyor.'}
 function stopFocusInterval(){if(focusState.timer){clearInterval(focusState.timer);focusState.timer=null}}
@@ -260,13 +313,12 @@ function resetFocus(){stopFocusInterval();focusState.running=false;focusState.to
 
 function deleteModuleEntry(key,i){db[moduleMeta[key].key]=db[moduleMeta[key].key].filter(x=>x.id!==i);save();render(key)}
 function addBreakdown(e){e.preventDefault();let f=new FormData(e.target);db.tasks.push({id:id(),text:f.get('step'),date:f.get('date')||'',type:'breakdown',goal:f.get('goal'),done:false});save();render('breakdown')}
-function addFocus(e){e.preventDefault();let f=new FormData(e.target);db.focusSessions.push({id:id(),task:f.get('task'),minutes:+f.get('minutes'),date:today()});save();render('focus')}
 function saveWeeklyReview(){let week=$('#reviewWeek').value;let x={week,wins:$('#reviewWins').value,improve:$('#reviewImprove').value,next:$('#reviewNext').value};let i=db.weeklyReviews.findIndex(r=>r.week===week);if(i>=0)db.weeklyReviews[i]=x;else db.weeklyReviews.push(x);save();render('weeklyReview');alert('Weekly Review saqlandi.')}
 function id(){return Math.random().toString(36).slice(2,10)}
 function changeCalendar(delta){window.calendarMonth=Math.min(12,Math.max(1,Number(window.calendarMonth||1)+delta));render('calendar')}
 function calendarDay(ds){let items=db.tasks.filter(t=>t.date===ds);$('#calendarEvents').innerHTML=`<h4>${ds}</h4>${taskList(items)}`}
 function saveReflection(){db.yearReflection=$('#yearReflection').value;save();alert('Yil xulosasi saqlandi.')}
-function importData(e){let file=e.target.files[0];if(!file)return;let reader=new FileReader();reader.onload=()=>{try{let data=JSON.parse(reader.result);if(!data||!Array.isArray(data.goals)||!Array.isArray(data.tasks))throw new Error('invalid');if(confirm('Hozirgi ma’lumotlar backup bilan almashtiriladi. Davom etilsinmi?')){db={...blank(),...data};save();render('review');alert('Backup tiklandi.')}}catch(err){alert('Fayl noto‘g‘ri yoki mos emas.')}};reader.readAsText(file)}
+function importData(e){let file=e.target.files[0];if(!file)return;let reader=new FileReader();reader.onload=()=>{try{let data=JSON.parse(reader.result);if(!data||typeof data!=='object')throw new Error('invalid');if(confirm('Hozirgi ma’lumotlar backup bilan almashtiriladi. Davom etilsinmi?')){db=normalizeDB(data);save();render(currentPage());alert('Backup tiklandi.')}}catch(err){alert('Fayl noto‘g‘ri yoki mos emas.')}};reader.readAsText(file)}
 function addGoal(e){e.preventDefault();let f=new FormData(e.target);db.goals.push({id:id(),name:f.get('name'),area:f.get('area'),progress:0,done:false});save();render('goals')}
 function delGoal(i){if(confirm('Maqsad o‘chirilsinmi?')){db.goals=db.goals.filter(x=>x.id!==i);save();render('goals')}}
 function goalDone(i){let g=db.goals.find(x=>x.id===i);g.done=!g.done;g.progress=g.done?100:0;save();render('goals')}
@@ -277,7 +329,7 @@ function delTask(i){db.tasks=db.tasks.filter(x=>x.id!==i);save();render(currentP
 function addHabit(e){e.preventDefault();db.habits.push({id:id(),name:new FormData(e.target).get('name'),days:[]});save();render('habits')}
 function habitCheck(i,on){let h=db.habits.find(x=>x.id===i);h.days=h.days||[];h.days=h.days.filter(d=>d!==today());if(on)h.days.push(today());save();render('habits')}
 function delHabit(i){db.habits=db.habits.filter(x=>x.id!==i);save();render('habits')}
-function savePlan(k){let v=$('#period').value;db[k][v]=$('#planText').value;save();alert('Reja saqlandi.')}
+function savePlan(k){let v=$('#period').value;db[k][v]=$('#planText').value;save();render(k);alert('Reja saqlandi.')}
 function showDay(d){$('#otherDay').innerHTML=taskList(db.tasks.filter(t=>t.type==='daily'&&t.date===d))}
 function addFinance(e){e.preventDefault();let f=new FormData(e.target);db.finance.push({id:id(),date:today(),kind:f.get('kind'),desc:f.get('desc'),amount:+f.get('amount')});save();render('finance')}
 function addJournal(e){e.preventDefault();let f=new FormData(e.target);db.journal.push({id:id(),date:f.get('date'),text:f.get('text')});save();render('journal')}
@@ -285,7 +337,6 @@ function delJournal(i){db.journal=db.journal.filter(x=>x.id!==i);save();render('
 function currentPage(){return document.querySelector('.nav.active')?.dataset.page||'dashboard'}
 function exportData(){let blob=new Blob([JSON.stringify(db,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='2027-control-center-backup.json';a.click();URL.revokeObjectURL(a.href)}
 render('dashboard');
-// PWA: GitHub Pages orqali ochilganda ilova offline rejimda ham ishga tushadi.
 if('serviceWorker' in navigator && location.protocol.startsWith('http')){
  window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(err=>console.warn('Offline rejim ro‘yxatdan o‘tmadi',err)));
 }
